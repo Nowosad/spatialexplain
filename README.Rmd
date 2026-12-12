@@ -16,9 +16,9 @@ knitr::opts_chunk$set(
 # spatialexplain
 
 <!-- badges: start -->
+[![CRAN version](https://img.shields.io/cran/v/spatialexplain)](https://CRAN.R-project.org/package=spatialexplain)
 [![R-CMD-check](https://github.com/Nowosad/spatialexplain/workflows/R-CMD-check/badge.svg)](https://github.com/Nowosad/spatialexplain/actions/)
 [![Codecov test coverage](https://codecov.io/gh/Nowosad/spatialexplain/graph/badge.svg)](https://app.codecov.io/gh/Nowosad/spatialexplain)
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
 The goal of **spatialexplain** is to provide model agnostic tools for exploring and explaining spatial machine learning models. 
@@ -36,12 +36,11 @@ pak::pak("Nowosad/spatialexplain")
 ## Quick start
 
 The package includes a temperature model and its predictor rasters for Spain.
-Break Down contributions sum with the model baseline to give the prediction
-at each cell. The second panel shows where daytime land surface temperature
-(LST) raises (red) or lowers (blue) the prediction relative to that baseline.
+Break Down contributions sum with the model baseline to give the prediction at each cell. 
+The second panel shows where daytime land surface temperature (LST) raises (red) or lowers (blue) the prediction relative to that baseline.
 
 ```{r example, message = FALSE, fig.width = 8, fig.height = 3.5}
-#| fig.alt: "Maps of Spain showing predicted air temperature and signed contributions from daytime land surface temperature."
+#| fig.alt: "Maps of Spain showing predicted air temperature and contributions from daytime land surface temperature."
 library(spatialexplain)
 library(terra)
 
@@ -49,14 +48,12 @@ predictors = rast(system.file("raster/predictors_agg.tif", package = "spatialexp
 data("regr_exp", package = "spatialexplain")
 
 parts = map_breakdown(regr_exp, predictors, maxcell = 1000)
-prediction = sum(parts)
-daytime_lst = parts[["lst_day"]]
-limit = max(abs(minmax(daytime_lst)))
 
 par(mfrow = c(1, 2))
+prediction = sum(parts)
 plot(prediction, main = "Predicted air temperature (°C)", axes = FALSE, type = "continuous")
-plot(daytime_lst, main = "Daytime LST contribution (°C)", axes = FALSE,
-     type = "continuous", range = c(-limit, limit), col = hcl.colors(101, "Blue-Red 3"))
+plot(parts[["lst_day"]], main = "Daytime LST contribution (°C)", axes = FALSE,
+     type = "continuous", range = c(-1.6, 1.6),col = hcl.colors(101, "Blue-Red 3"))
 ```
 
 ## Documentation
@@ -68,7 +65,6 @@ A set of vignettes that show how to use the package to explain spatial machine l
 3. [Spatial oscillations](https://jakubnowosad.com/spatialexplain/articles/Spatial-oscillations.html): example of the Oscillations method usage
 4. [Spatial SHAP](https://jakubnowosad.com/spatialexplain/articles/Spatial-SHAP.html): example of the SHAP method usage
 5. [Spatial LIME](https://jakubnowosad.com/spatialexplain/articles/Spatial-LIME.html): example of the LIME method usage
-
 
 ## Contribution
 
