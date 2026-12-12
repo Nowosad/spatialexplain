@@ -27,7 +27,8 @@ on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the inp
 \item{N}{maximum number of background observations. A single sample is shared
 across cells. By default \code{NULL} uses all observations.}
 
-\item{type}{the type of variable attributions. Either \code{break_down} or \code{break_down_interactions}}
+\item{type}{the type of variable attributions. Either \code{break_down} or
+\code{break_down_interactions}. With one predictor, both use ordinary Break Down.}
 }
 \value{
 A SpatRaster on the grid determined by \code{maxcell}. For \code{break_down}
@@ -39,8 +40,9 @@ With no complete cells, the result has all-\code{NA} intercept and predictor lay
 \description{
 This function calculates the attributions of the model
 (Break Down explanations) for each observation in the raster.
-Model predictions are decomposed into parts that are attributed for particular variables,
-and then the attributions are assigned to the corresponding cells in the raster.
+Break Down starts from the mean prediction over the reference data.
+Predictor contributions explain the difference between this baseline and
+the prediction for each cell.
 See the documentation of the \code{\link[DALEX:predict_parts]{DALEX::predict_parts()}} function for more details.
 }
 \examples{

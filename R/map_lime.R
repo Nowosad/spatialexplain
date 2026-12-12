@@ -9,7 +9,8 @@
 #' @param type the type of the LIME method implementation. Possible values are: `"localModel"` (default), `"iml"`, and `"lime"`
 #'
 #' @return A SpatRaster on the grid determined by `maxcell`. The layers depend on
-#'   the LIME implementation.
+#'   the LIME implementation. Cells where `localModel` returns no fitted
+#'   surrogate have `NA` values.
 #' @export
 #'
 #' @examples
@@ -41,8 +42,10 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
   result[] = NA
   for (i in seq_len(nrow(x_df))){
     if (stats::complete.cases(x_df[i, ])){
-      ps = DALEXtra::predict_surrogate(explainer, new_observation = x_df[i, ], ..., type = type) #...,
+      ps = DALEXtra::predict_surrogate(explainer, new_observation = x_df[i, , drop = FALSE],
+                                       ..., type = type)
       if (type == "localModel"){
+        if (all(is.na(ps$estimated))) next
         ps_df = data.frame(contribution = ps$estimated,
                            variable_name = ps$original_variable,
                            label = ps$model)

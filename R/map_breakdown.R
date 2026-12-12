@@ -2,8 +2,9 @@
 #'
 #' This function calculates the attributions of the model
 #' (Break Down explanations) for each observation in the raster.
-#' Model predictions are decomposed into parts that are attributed for particular variables,
-#' and then the attributions are assigned to the corresponding cells in the raster.
+#' Break Down starts from the mean prediction over the reference data.
+#' Predictor contributions explain the difference between this baseline and
+#' the prediction for each cell.
 #' See the documentation of the [`DALEX::predict_parts()`] function for more details.
 #'
 #' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
@@ -14,7 +15,8 @@
 #' @param ... other parameters that will be passed to [`iBreakDown::break_down()`]
 #' @param N maximum number of background observations. A single sample is shared
 #'   across cells. By default `NULL` uses all observations.
-#' @param type the type of variable attributions. Either `break_down` or `break_down_interactions`
+#' @param type the type of variable attributions. Either `break_down` or
+#'   `break_down_interactions`. With one predictor, both use ordinary Break Down.
 #'
 #' @return A SpatRaster on the grid determined by `maxcell`. For `break_down`
 #'   there is an intercept layer and one layer per predictor.
@@ -40,6 +42,9 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
                                    as.raster = TRUE, warn = FALSE)
   }
   x_df = as.data.frame(raster_obs, na.rm = FALSE)
+  if (type == "break_down_interactions" && ncol(x_df) == 1L) {
+    type = "break_down"
+  }
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
     explainer = sample_explainer_data(explainer, N)
@@ -61,7 +66,8 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
     result_list = vector("list", nrow(x_df))
   }
   for (i in complete_rows) {
-    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = NULL, type = type)
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, , drop = FALSE],
+                              ..., N = NULL, type = type)
     pp_df = data.frame(contribution = pp$contribution,
                        variable_name = pp$variable_name,
                        label = pp$label)

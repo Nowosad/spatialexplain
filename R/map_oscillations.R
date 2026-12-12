@@ -1,15 +1,15 @@
 #' Predict oscillations
 #'
-#' This function calculates the attributions of the model
-#' (Oscillations explanations) for each observation in the raster.
-#' Model predictions are decomposed into parts that are attributed for particular variables,
-#' and then the attributions are assigned to the corresponding cells in the raster.
+#' This function maps how sensitive predictions are to each predictor.
+#' For each cell, it varies one predictor at a time and calculates the mean
+#' absolute change from the original prediction. The result depends on the
+#' values used to vary that predictor.
 #' See the documentation of the [`DALEX::predict_parts()`] function for more details.
 #'
 #' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @inheritParams map_breakdown
-#' @param ... other parameters that will be passed to [`iBreakDown::break_down()`]
+#' @param ... additional parameters passed to [`DALEX::predict_parts()`]
 #' @param N maximum number of background observations, by default 500.
 #'   A single sample is shared across cells. Use `NULL` to use all observations.
 #' @param type the type of variable attributions. Either `oscillations_uni` (default), `oscillations_emp`, `oscillations`
@@ -41,7 +41,8 @@ map_oscillations = function(explainer, raster_obs, maxcell = 1000, ...,
   result = x_df
   result[] = NA
   for (i in complete_rows) {
-    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = NULL, type = type)
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, , drop = FALSE],
+                              ..., N = NULL, type = type)
     result[i, ] = pp$oscillations[match(names(result), pp$`_vname_`)]
   }
   r_result = terra::rast(raster_obs, nlyrs = ncol(result))

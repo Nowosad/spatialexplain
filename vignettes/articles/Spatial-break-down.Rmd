@@ -40,9 +40,9 @@ plot(regr_psp_bd)
 ```
 
 The outcome is a set of raster layers that show the contribution of each predictor to the model prediction.
-The Break Down method quantifies how each explanatory variable contributes to the model's average prediction by assessing the impact on the prediction as values of each variable are fixed in sequence.
+The Break Down method starts from the mean model prediction over the explainer's reference data. Each contribution is the change in mean prediction when the next predictor is fixed at the cell's value.
 Each of the cells in the raster is the contribution of the predictors to the model prediction.
-Here, we can see that the intercept of the model is 15.1 for the whole area, and that the variables `popdens`, `coast`, and `ndvi` do not have any influence on the model prediction.
+Here, the mean prediction over the reference data is 15.1 °C. This is the intercept in every explained cell. The variables `popdens`, `coast`, and `ndvi` have zero contributions.
 On the other hand, the variables `dem`, `lst_day`, and `lst_night` affect the model prediction differently, depending on the location.
 For example, the `dem` variable negatively influences the model prediction in the mountainous areas -- the higher the elevation, the lower the temperature.
 On the other hand, lower values of the `lst_day` and `lst_night` variables are associated with lower temperatures.

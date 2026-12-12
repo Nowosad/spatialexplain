@@ -38,7 +38,8 @@ map_shap = function(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type =
   result = x_df
   result[] = NA
   for (i in complete_rows) {
-    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = NULL, type = type)
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, , drop = FALSE],
+                              ..., N = NULL, type = type)
     pp_mean_contribution = tapply(pp$contribution, pp$variable, mean, na.rm = TRUE)
     pp_df = data.frame(contribution = pp_mean_contribution,
                        variable_name = unique(pp$variable_name),

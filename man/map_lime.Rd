@@ -21,7 +21,8 @@ on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the inp
 }
 \value{
 A SpatRaster on the grid determined by \code{maxcell}. The layers depend on
-the LIME implementation.
+the LIME implementation. Cells where \code{localModel} returns no fitted
+surrogate have \code{NA} values.
 }
 \description{
 For each observation in the raster, the function returns an explanation of the model prediction using selected implementation of the LIME (Local Interpretable Model-agnostic Explanations) method.

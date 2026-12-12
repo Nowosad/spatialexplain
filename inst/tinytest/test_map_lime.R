@@ -24,6 +24,18 @@ expect_equivalent(terra::global(regr_pss_lime1, "mean", na.rm = TRUE)[[1]][[8]],
 expect_error(map_lime(regr_exp, predictors_agg, maxcell = my_maxcell, type = "unsupported"),
              "type must be one of")
 
+# The model is flat along each predictor at (0, 0), so only (10, 10) gets a surrogate.
+background = expand.grid(x = 0:20, z = 0:20)
+predict_product = function(model, newdata) newdata$x * newdata$z
+product_exp = DALEX::explain(predict_product, data = background,
+                             y = with(background, x * z),
+                             predict_function = predict_product, verbose = FALSE)
+cells = terra::rast(nrows = 1, ncols = 2, nlyrs = 2, names = names(background),
+                    vals = cbind(c(0, 10), c(0, 10)))
+product_lime = terra::values(map_lime(product_exp, cells))
+expect_true(all(is.na(product_lime[1, ])))
+expect_true(all(is.finite(product_lime[2, ])))
+
 # check classification model
 # data("clas_exp", package = "spatialexplain")
 # clas_pss_lime1 = map_lime(clas_exp, predictors_agg, maxcell = my_maxcell, type = "iml")

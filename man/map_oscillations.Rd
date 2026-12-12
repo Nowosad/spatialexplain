@@ -22,7 +22,7 @@ map_oscillations(
 If the input has more than 110\% of this target, a regular sample is placed
 on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the input grid.}
 
-\item{...}{other parameters that will be passed to \code{\link[iBreakDown:break_down]{iBreakDown::break_down()}}}
+\item{...}{additional parameters passed to \code{\link[DALEX:predict_parts]{DALEX::predict_parts()}}}
 
 \item{N}{maximum number of background observations, by default 500.
 A single sample is shared across cells. Use \code{NULL} to use all observations.}
@@ -33,10 +33,10 @@ A single sample is shared across cells. Use \code{NULL} to use all observations.
 A SpatRaster on the grid determined by \code{maxcell}, with one layer per predictor.
 }
 \description{
-This function calculates the attributions of the model
-(Oscillations explanations) for each observation in the raster.
-Model predictions are decomposed into parts that are attributed for particular variables,
-and then the attributions are assigned to the corresponding cells in the raster.
+This function maps how sensitive predictions are to each predictor.
+For each cell, it varies one predictor at a time and calculates the mean
+absolute change from the original prediction. The result depends on the
+values used to vary that predictor.
 See the documentation of the \code{\link[DALEX:predict_parts]{DALEX::predict_parts()}} function for more details.
 }
 \examples{

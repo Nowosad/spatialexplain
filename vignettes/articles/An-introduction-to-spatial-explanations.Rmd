@@ -71,7 +71,7 @@ regr_exp = explain(rpart_model,
 This explainer can be used to check various instance and dataset-level explanations of the model, such as partial dependence plots and feature importance.^[Read the ["Biecek, P., & Burzykowski, T. (2021). Explanatory model analysis: explore, explain, and examine predictive models. Chapman and Hall/CRC.](https://ema.drwhy.ai/) book for more details.]
 However, these methods usually do not inform us about the spatial distribution of the model predictions.
 This is where the **spatialexplain** package comes in.
-It has functions called `map_breakdown()`, `map_shap()`, `map_oscillations()`, and `map_lime()` that can be used to calculate the attributions of the model for each observation in the raster.
+It has functions called `map_breakdown()`, `map_shap()`, `map_oscillations()`, and `map_lime()` that can be used to explain the model for each observation in the raster.
 These functions require the explainer object and the predictor's raster.
 Additionally, as the calculation of the attributions can be computationally expensive, the functions have a `maxcell` parameter that controls the number of cells in the raster that will be used to get the attributions.
 
@@ -81,9 +81,9 @@ plot(regr_pps1)
 ```
 
 The `map_breakdown()` function calculates the Break Down attributions.
-This method quantifies how each explanatory variable contributes to the model's average prediction (the 'intercept') by assessing the impact on the prediction as values of each variable are fixed in sequence.
+This method starts from the mean model prediction over the explainer's reference data (the 'intercept'). Each contribution is the change in mean prediction when the next predictor is fixed at the cell's value.
 Each of the cells in the raster is colored according to the contribution of the predictors to the model prediction.
-Here, we can see that the intercept of the model is 15.1 for the whole area, and that the variables `popdens`, `coast`, and `ndvi` do not have any influence on the model prediction.
+Here, the mean prediction over the reference data is 15.1 °C. This is the intercept in every explained cell. The variables `popdens`, `coast`, and `ndvi` have zero contributions.
 On the other hand, the variables `dem`, `lst_day`, and `lst_night` affect the model prediction differently, depending on the location.
 For example, the `dem` variable has a negative influence on the model prediction in the mountainous areas -- the higher the elevation, the lower the temperature.
 
@@ -120,6 +120,6 @@ plot(clas_pps1)
 ```
 
 The classification model is much simpler in this case.^[Importantly, we did not consider the quality of the models in this vignette. In the real-world scenario, the model should be validated using cross-validation, and the quality of the model should be assessed using various metrics.]
-The average prediction of the model is `0.292` for the whole area, meaning that the probability of the temperature being hot is `0.292`.
+The mean predicted probability of the temperature being hot is `0.292` over the explainer's reference data. This is the baseline for each explained cell.
 Then, only the `lst_night` variable has an impact on the model prediction, with the higher values of the variable increasing the probability of the temperature being hot.
 We can find such areas in the south of Spain and along its eastern coast.
