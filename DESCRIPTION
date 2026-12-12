@@ -13,7 +13,6 @@ Description: Provides model-agnostic tools for explaining spatial machine
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Imports: 
   terra,
   DALEX
@@ -27,5 +26,6 @@ Config/Needs/website: rmarkdown
 Depends: 
     R (>= 2.10)
 LazyData: false
-URL: https://jakubnowosad.com/spatialexplain
+URL: https://jakubnowosad.com/spatialexplain/
 BugReports: https://github.com/Nowosad/spatialexplain/issues
+Config/roxygen2/version: 8.1.0

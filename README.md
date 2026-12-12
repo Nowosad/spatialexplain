@@ -61,19 +61,19 @@ A set of vignettes that show how to use the package to explain spatial
 machine learning models:
 
 1.  [An introduction to spatial
-    explanations](https://nowosad.github.io/spatialexplain/articles/An-introduction-to-spatial-explanations.html):
+    explanations](https://jakubnowosad.com/spatialexplain/articles/An-introduction-to-spatial-explanations.html):
     this one is recommended as a starting point
 2.  [Spatial
-    break-down](https://nowosad.github.io/spatialexplain/articles/Spatial-break-down.html):
+    break-down](https://jakubnowosad.com/spatialexplain/articles/Spatial-break-down.html):
     example of the Break Down method usage
 3.  [Spatial
-    oscillations](https://nowosad.github.io/spatialexplain/articles/Spatial-oscillations.html):
+    oscillations](https://jakubnowosad.com/spatialexplain/articles/Spatial-oscillations.html):
     example of the Oscillations method usage
 4.  [Spatial
-    SHAP](https://nowosad.github.io/spatialexplain/articles/Spatial-SHAP.html):
+    SHAP](https://jakubnowosad.com/spatialexplain/articles/Spatial-SHAP.html):
     example of the SHAP method usage
 5.  [Spatial
-    LIME](https://nowosad.github.io/spatialexplain/articles/Spatial-LIME.html):
+    LIME](https://jakubnowosad.com/spatialexplain/articles/Spatial-LIME.html):
     example of the LIME method usage
 
 ## Contribution
