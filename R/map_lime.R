@@ -4,9 +4,10 @@
 #'
 #' @inheritParams map_breakdown
 #' @param ... additional parameters passed to [`DALEXtra::predict_surrogate()`]
-#'   or to [`lime::explain()`] for `type = "lime"`
+#'   or to [`lime::explain()`] for `type = "lime"`. For `type = "iml"`,
+#'   `k` defaults to the smaller of four and the number of predictors.
 #' @param type the LIME implementation. Use `"localModel"` (default), `"iml"`,
-#'   or `"lime"`. The `"lime"` implementation requires at least two predictor layers.
+#'   or `"lime"`. Both `"iml"` and `"lime"` require at least two predictor layers.
 #'
 #' @return A SpatRaster on the grid determined by `maxcell`. The layers depend on
 #'   the LIME implementation. Cells where `localModel` returns no fitted
@@ -40,15 +41,15 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
     check_prediction_target(explainer, x_df[complete_rows[1L], predictors, drop = FALSE])
+    if (type %in% c("iml", "lime") && ncol(x_df) < 2L) {
+      stop("type = '", type, "' requires at least two predictor layers.", call. = FALSE)
+    }
     if (type == "localModel") {
       explainer = with_vector_predictions(explainer)
     } else if (type == "iml") {
       # DALEXtra passes the model directly to iml. Predict through the explainer.
       explainer$model = explainer
     } else if (type == "lime") {
-      if (ncol(x_df) < 2L) {
-        stop("type = 'lime' requires at least two predictor layers.", call. = FALSE)
-      }
       lime_explainer = make_lime_explainer(explainer, predictors)
     }
   }
@@ -60,19 +61,22 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
       result[i, ps$feature] = ps$feature_weight
       next
     }
-
-    ps = DALEXtra::predict_surrogate(explainer, new_observation = observation, ..., type = type)
-    if (type == "localModel"){
-      if (all(is.na(ps$estimated))) next
-      ps_df = data.frame(contribution = ps$estimated,
-                         variable_name = ps$original_variable,
-                         label = ps$model)
-      ps_df$variable_name[1:2] = c("model_mean", "intercept")
-    } else if (type == "iml"){
-      ps_df = data.frame(contribution = ps$results$effect,
-                         variable_name = ps$results$feature,
-                         label = "iml")
+    if (type == "iml") {
+      effects = explain_iml_cell(explainer, observation, ...)$results
+      # iml's feature.value contains the original name followed by "=" and the value.
+      name_length = nchar(effects$feature.value) - nchar(effects$x.original) - 1L
+      terms = substr(effects$feature.value, 1L, name_length)
+      result[i, terms] = effects$effect
+      next
     }
+
+    ps = DALEXtra::predict_surrogate(explainer, new_observation = observation,
+                                    ..., type = "localModel")
+    if (all(is.na(ps$estimated))) next
+    ps_df = data.frame(contribution = ps$estimated,
+                       variable_name = ps$original_variable,
+                       label = ps$model)
+    ps_df$variable_name[1:2] = c("model_mean", "intercept")
     ps_df = stats::reshape(ps_df, idvar = "label", timevar = "variable_name", direction = "wide")
     ps_df$label = NULL
     names(ps_df) = sub("^contribution\\.", "", names(ps_df))
@@ -96,4 +100,9 @@ explain_lime_cell = function(explainer, observation, n_features = 4,
                              n_permutations = 1000, ...) {
   lime::explain(observation, explainer, n_features = n_features,
                 n_permutations = n_permutations, ...)
+}
+
+explain_iml_cell = function(explainer, observation, k = min(4L, ncol(observation)), ...) {
+  DALEXtra::predict_surrogate(explainer, new_observation = observation,
+                              k = k, ..., type = "iml")
 }
