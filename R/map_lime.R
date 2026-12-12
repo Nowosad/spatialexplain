@@ -59,7 +59,8 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
       ps_df = stats::reshape(ps_df, idvar = "label", timevar = "variable_name", direction = "wide")
       ps_df$label = NULL
       names(ps_df) = sub("^contribution\\.", "", names(ps_df))
-      result[i, which(names(result) %in% colnames(ps_df))] = ps_df[, stats::na.omit(match(names(result), colnames(ps_df)))]
+      terms = intersect(names(result), names(ps_df))
+      result[i, terms] = ps_df[, terms]
     } else {
       result[i, ] = NA_real_
     }

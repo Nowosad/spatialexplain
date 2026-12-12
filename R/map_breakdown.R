@@ -52,7 +52,6 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
     # Use raster layer order to name the same interaction consistently across cells.
     normalize_interaction = function(x, vars) {
       vapply(x, function(name) {
-        if (!grepl(":", name, fixed = TRUE)) return(name)
         parts = strsplit(name, ":", fixed = TRUE)[[1]]
         if (length(parts) != 2 || !all(parts %in% vars)) return(name)
         parts = parts[order(match(parts, vars))]
@@ -84,16 +83,15 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
     if (length(result_names) == 0L) {
       result_names = c("intercept", var_names)
     }
-    result = as.data.frame(matrix(NA_real_, nrow = nrow(x_df),
-                                  ncol = length(result_names)))
-    names(result) = result_names
+    result = matrix(NA_real_, nrow = nrow(x_df), ncol = length(result_names),
+                    dimnames = list(NULL, result_names))
     for (i in complete_rows) {
-      if (length(result_list[[i]]) == 0) next
-      result[i, names(result_list[[i]])] = result_list[[i]]
+      contributions = result_list[[i]]
+      result[i, names(contributions)] = contributions
     }
   }
   r_result = terra::rast(raster_obs, nlyrs = ncol(result))
   terra::values(r_result) = result
-  names(r_result) = names(result)
+  names(r_result) = colnames(result)
   return(r_result)
 }

@@ -42,13 +42,7 @@ map_oscillations = function(explainer, raster_obs, maxcell = 1000, ...,
   result[] = NA
   for (i in complete_rows) {
     pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = NULL, type = type)
-    pp_df = data.frame(contribution = pp$oscillations,
-                       variable_name = pp$`_vname_`,
-                       label = NA)
-    pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
-    pp_df$label = NULL
-    names(pp_df) = sub("^contribution\\.", "", names(pp_df))
-    result[i, ] = pp_df[, names(result)]
+    result[i, ] = pp$oscillations[match(names(result), pp$`_vname_`)]
   }
   r_result = terra::rast(raster_obs, nlyrs = ncol(result))
   terra::values(r_result) = result

@@ -21,17 +21,17 @@ expect_true(all(nzchar(names(regr_psp_bd_int))))
 
 # Test a known interaction, a pair absent from another cell, and a masked cell.
 background = expand.grid(x = -1:1, z = -1:1)
-background$y = with(background, x * z)
+background$y = with(background, x * z + z / 4)
 interaction_model = stats::lm(y ~ x * z, data = background)
 interaction_exp = DALEX::explain(interaction_model, data = background[c("x", "z")],
                                  y = background$y, verbose = FALSE)
 interaction_obs = terra::rast(nrows = 1, ncols = 3, nlyrs = 2,
                               names = c("x", "z"),
-                              vals = cbind(c(1, 0, NA), c(1, 0, NA)))
+                              vals = cbind(c(1, 0, NA), c(1, 1, NA)))
 interaction_map = map_breakdown(interaction_exp, interaction_obs,
                                 type = "break_down_interactions")
 expect_equal(names(interaction_map), c("intercept", "x", "x:z", "z"))
-expect_equal(terra::values(interaction_map)[, "x:z"], c(1, NA_real_, NA_real_))
+expect_equal(terra::values(interaction_map)[, "x:z"], c(1.25, NA_real_, NA_real_))
 expect_true(all(is.na(terra::values(interaction_map)[3, ])))
 
 terra::values(interaction_obs) = NA_real_
