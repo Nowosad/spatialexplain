@@ -18,30 +18,33 @@ map_shap(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type = "shap")
 
 - explainer:
 
-  a model to be explained, preprocessed by the
-  [`DALEX::explain()`](https://modeloriented.github.io/DALEX/reference/explain.html)
-  function
+  a model prepared with
+  [`DALEX::explain()`](https://modeloriented.github.io/DALEX/reference/explain.html).
+  Its `predict_function` must return one numeric prediction per
+  observation. For classification, select the probability of the class
+  to explain.
 
 - raster_obs:
 
-  a SpatRaster object with the observations to be explained (predictors
-  used in the model)
+  a SpatRaster with one layer per predictor. Layer names must match the
+  predictor names in `explainer$data`. Layers can be in any order.
 
 - maxcell:
 
-  the maximum number of cells in the raster. If the number of cells in
-  the raster is greater than `maxcell`, the function will sample
-  `maxcell` cells from the raster. By default 1000
+  approximate target number of cells, by default 1000. If the input has
+  more than 110% of this target, a regular sample is placed on a coarser
+  grid with the same extent. Use `maxcell = Inf` to keep the input grid.
 
 - ...:
 
-  other parameters that will be passed to
-  [`iBreakDown::break_down()`](https://ModelOriented.github.io/iBreakDown/reference/break_down.html)
+  additional parameters passed to
+  [`DALEX::predict_parts()`](https://modeloriented.github.io/DALEX/reference/predict_parts.html),
+  such as `B`, the number of paths used to calculate SHAP values.
 
 - N:
 
-  the maximum number of observations used for calculation of
-  attributions. By default NULL (use all)
+  maximum number of background observations. A single sample is shared
+  across cells. By default `NULL` uses all observations.
 
 - type:
 
@@ -50,8 +53,9 @@ map_shap(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type = "shap")
 
 ## Value
 
-A SpatRaster object with the same dimensions as `raster_obs`. The number
-of layers in it is equal to the number of variables in the model.
+A SpatRaster on the grid determined by `maxcell`, with one layer per
+predictor. Each layer uses the backend's average over the SHAP paths. A
+missing path contribution makes the corresponding average `NA`.
 
 ## References
 
@@ -70,6 +74,6 @@ explore, explain, and examine predictive models. Chapman and Hall/CRC.
 library(terra)
 predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 data("regr_exp", package = "spatialexplain")
-regr_psp_bd = map_shap(regr_exp, predictors_agg, maxcell = 100)
+regr_psp_bd = map_shap(regr_exp, predictors_agg, maxcell = 50, B = 5)
 plot(regr_psp_bd)
 ```

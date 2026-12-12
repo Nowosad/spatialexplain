@@ -15,25 +15,55 @@ You can install the development version of **spatialexplain** from
 pak::pak("Nowosad/spatialexplain")
 ```
 
+## Quick start
+
+The package includes a temperature model and its predictor rasters for
+Spain. Break Down contributions sum with the model baseline to give the
+prediction at each cell. The second panel shows where daytime land
+surface temperature (LST) raises (red) or lowers (blue) the prediction
+relative to that baseline.
+
+``` r
+library(spatialexplain)
+library(terra)
+
+predictors = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
+data("regr_exp", package = "spatialexplain")
+
+parts = map_breakdown(regr_exp, predictors, maxcell = 1000)
+prediction = sum(parts)
+daytime_lst = parts[["lst_day"]]
+limit = max(abs(minmax(daytime_lst)))
+
+par(mfrow = c(1, 2))
+plot(prediction, main = "Predicted air temperature (°C)", axes = FALSE, type = "continuous")
+plot(daytime_lst, main = "Daytime LST contribution (°C)", axes = FALSE,
+     type = "continuous", range = c(-limit, limit), col = hcl.colors(101, "Blue-Red 3"))
+```
+
+![Maps of Spain showing predicted air temperature and signed
+contributions from daytime land surface
+temperature.](reference/figures/README-example-1.png)
+
 ## Documentation
 
 A set of vignettes that show how to use the package to explain spatial
 machine learning models:
 
 1.  [An introduction to spatial
-    explanations](https://nowosad.github.io/spatialexplain/articles/An-introduction-to-spatial-explanations.html):
+    explanations](https://jakubnowosad.com/spatialexplain/articles/An-introduction-to-spatial-explanations.html):
     this one is recommended as a starting point
 2.  [Spatial
-    break-down](https://nowosad.github.io/spatialexplain/articles/Spatial-break-down.html):
+    break-down](https://jakubnowosad.com/spatialexplain/articles/Spatial-break-down.html):
     example of the Break Down method usage
 3.  [Spatial
-    oscillations](https://nowosad.github.io/spatialexplain/articles/Spatial-oscillations.html):
+    oscillations](https://jakubnowosad.com/spatialexplain/articles/Spatial-oscillations.html):
     example of the Oscillations method usage
 4.  [Spatial
-    SHAP](https://nowosad.github.io/spatialexplain/articles/Spatial-SHAP.html):
+    SHAP](https://jakubnowosad.com/spatialexplain/articles/Spatial-SHAP.html):
     example of the SHAP method usage
 5.  [Spatial
-    LIME](https://nowosad.github.io/spatialexplain/articles/Spatial-LIME.html):
+    LIME](https://jakubnowosad.com/spatialexplain/articles/Spatial-LIME.html):
     example of the LIME method usage
 
 ## Contribution

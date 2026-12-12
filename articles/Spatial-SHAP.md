@@ -39,10 +39,11 @@ compared to the Break Down method, the SHAP method uses the idea of
 averaging the value of a variable’s attribution over all or many
 possible orderings. This has two main implications: the SHAP method is
 computationally more expensive, but its results are less sensitive to
-the order of the variables. This method provides additive feature
-attribution – thus, it works best for additive models (e.g., linear
-regression), and if the model is not additive, the SHAP values may not
-be meaningful.
+the order of the variables. SHAP expresses the difference between the
+prediction and the mean prediction over the explainer’s reference data
+as a sum of feature attributions. This decomposition also applies to
+nonlinear models. When the model has interactions, SHAP distributes
+their contributions among the features.
 
 We can use the [`map_shap()`](../reference/map_shap.md) function to
 explain the regression model using the SHAP method.

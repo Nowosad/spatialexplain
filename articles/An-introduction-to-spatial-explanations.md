@@ -2,7 +2,7 @@
 
 The **spatialexplain** package provides model agnostic tools for
 exploring and explaining spatial machine learning models. The goal of
-this vignette is to show the basic workflow of its usage.[¹](#fn1)
+this vignette is to show the basic workflow of its usage.[^1]
 
 Let’s start by attaching the necessary packages.
 
@@ -108,7 +108,7 @@ Next, we can use the
 [`explain()`](https://modeloriented.github.io/DALEX/reference/explain.html)
 function from the **DALEX** package to create an explainer object for
 the model. Explainer is a universal model wrapper that can be used to
-explain any model with the same set of tools.[²](#fn2)
+explain any model with the same set of tools.[^2]
 
 ``` r
 regr_exp = explain(rpart_model,
@@ -120,7 +120,7 @@ regr_exp = explain(rpart_model,
 #>   -> target variable   :  195  values 
 #>   -> predict function  :  yhat.rpart  will be used (  default  )
 #>   -> predicted values  :  No value for predict function target column. (  default  )
-#>   -> model_info        :  package rpart , ver. 4.1.24 , task regression (  default  ) 
+#>   -> model_info        :  package rpart , ver. 4.1.27 , task regression (  default  ) 
 #>   -> predicted values  :  numerical, min =  8.157678 , mean =  15.10157 , max =  18.14362  
 #>   -> residual function :  difference between y and yhat (  default  )
 #>   -> residuals         :  numerical, min =  -3.09541 , mean =  1.512235e-15 , max =  2.473572  
@@ -129,19 +129,18 @@ regr_exp = explain(rpart_model,
 
 This explainer can be used to check various instance and dataset-level
 explanations of the model, such as partial dependence plots and feature
-importance.[³](#fn3) However, these methods usually do not inform us
-about the spatial distribution of the model predictions. This is where
-the **spatialexplain** package comes in. It has functions called
+importance.[^3] However, these methods usually do not inform us about
+the spatial distribution of the model predictions. This is where the
+**spatialexplain** package comes in. It has functions called
 [`map_breakdown()`](../reference/map_breakdown.md),
 [`map_shap()`](../reference/map_shap.md),
 [`map_oscillations()`](../reference/map_oscillations.md), and
-[`map_lime()`](../reference/map_lime.md) that can be used to calculate
-the attributions of the model for each observation in the raster. These
-functions require the explainer object and the predictor’s raster.
-Additionally, as the calculation of the attributions can be
-computationally expensive, the functions have a `maxcell` parameter that
-controls the number of cells in the raster that will be used to get the
-attributions.
+[`map_lime()`](../reference/map_lime.md) that can be used to explain the
+model for each observation in the raster. These functions require the
+explainer object and the predictor’s raster. Additionally, as the
+calculation of the attributions can be computationally expensive, the
+functions have a `maxcell` parameter that controls the number of cells
+in the raster that will be used to get the attributions.
 
 ``` r
 regr_pps1 = map_breakdown(regr_exp, predictors, maxcell = 500)
@@ -151,18 +150,18 @@ plot(regr_pps1)
 ![](An-introduction-to-spatial-explanations_files/figure-html/unnamed-chunk-6-1.png)
 
 The [`map_breakdown()`](../reference/map_breakdown.md) function
-calculates the Break Down attributions. This method quantifies how each
-explanatory variable contributes to the model’s average prediction (the
-‘intercept’) by assessing the impact on the prediction as values of each
-variable are fixed in sequence. Each of the cells in the raster is
-colored according to the contribution of the predictors to the model
-prediction. Here, we can see that the intercept of the model is 15.1 for
-the whole area, and that the variables `popdens`, `coast`, and `ndvi` do
-not have any influence on the model prediction. On the other hand, the
-variables `dem`, `lst_day`, and `lst_night` affect the model prediction
-differently, depending on the location. For example, the `dem` variable
-has a negative influence on the model prediction in the mountainous
-areas – the higher the elevation, the lower the temperature.
+calculates the Break Down attributions. This method starts from the mean
+model prediction over the explainer’s reference data (the ‘intercept’).
+Each contribution is the change in mean prediction when the next
+predictor is fixed at the cell’s value. Each of the cells in the raster
+is colored according to the contribution of the predictors to the model
+prediction. Here, the mean prediction over the reference data is 15.1
+°C. This is the intercept in every explained cell. The variables
+`popdens`, `coast`, and `ndvi` have zero contributions. On the other
+hand, the variables `dem`, `lst_day`, and `lst_night` affect the model
+prediction differently, depending on the location. For example, the
+`dem` variable has a negative influence on the model prediction in the
+mountainous areas – the higher the elevation, the lower the temperature.
 
 ## Classification model
 
@@ -192,30 +191,28 @@ rpart_model_clas
 #>   3) lst_night>=10.04327 55  6 hot (0.10909091 0.89090909) *
 ```
 
-Next, we create an explainer object for the classification model – the
-code is almost the same as for the regression model, except that we use
-the classification model here.
+Next, we use DALEX’s `predict_function_target_column` argument to
+explain the predicted probability of the `hot` class from the `rpart`
+model.
 
 ``` r
-clas_exp = explain(rpart_model_clas,
-                   data = st_drop_geometry(temp_train)[-1],
-                   y = temp_train$temp)
+clas_exp = explain(
+  rpart_model_clas,
+  data = st_drop_geometry(temp_train)[-1],
+  y = temp_train$temp == "hot",
+  predict_function_target_column = "hot"
+)
 #> Preparation of a new explainer is initiated
 #>   -> model label       :  rpart  (  default  )
 #>   -> data              :  195  rows  6  cols 
 #>   -> target variable   :  195  values 
 #>   -> predict function  :  yhat.rpart  will be used (  default  )
-#>   -> predicted values  :  No value for predict function target column. (  default  )
-#>   -> model_info        :  package rpart , ver. 4.1.24 , task classification (  default  ) 
-#>   -> model_info        :  Model info detected classification task but 'y' is a factor .  (  WARNING  )
-#>   -> model_info        :  By deafult classification tasks supports only numercical 'y' parameter. 
-#>   -> model_info        :  Consider changing to numerical vector with 0 and 1 values.
-#>   -> model_info        :  Otherwise I will not be able to calculate residuals or loss function.
+#>   -> predicted values  :  Predict function column set to:  hot (  OK  )
+#>   -> model_info        :  package rpart , ver. 4.1.27 , task classification (  default  ) 
+#>   -> model_info        :  Model info detected classification task but 'y' is a logical . Converted to numeric.  (  NOTE  )
 #>   -> predicted values  :  numerical, min =  0.05714286 , mean =  0.2923077 , max =  0.8909091  
 #>   -> residual function :  difference between y and yhat (  default  )
-#> Warning in Ops.factor(y, predict_function(model, data)): '-' not meaningful for
-#> factors
-#>   -> residuals         :  numerical, min =  NA , mean =  NA , max =  NA  
+#>   -> residuals         :  numerical, min =  -0.8909091 , mean =  1.064091e-17 , max =  0.9428571  
 #>   A new explainer has been created!
 ```
 
@@ -229,31 +226,29 @@ plot(clas_pps1)
 
 ![](An-introduction-to-spatial-explanations_files/figure-html/unnamed-chunk-10-1.png)
 
-The classification model is much simpler in this case.[⁴](#fn4) The
-average prediction of the model is `0.292` for the whole area, meaning
-that the probability of the temperature being hot is `0.292`. Then, only
-the `lst_night` variable has an impact on the model prediction, with the
-higher values of the variable increasing the probability of the
-temperature being hot. We can find such areas in the south of Spain and
-along its eastern coast.
+The classification model is much simpler in this case.[^4] The mean
+predicted probability of the temperature being hot is `0.292` over the
+explainer’s reference data. This is the baseline for each explained
+cell. Then, only the `lst_night` variable has an impact on the model
+prediction, with the higher values of the variable increasing the
+probability of the temperature being hot. We can find such areas in the
+south of Spain and along its eastern coast.
 
-------------------------------------------------------------------------
+[^1]: The modeling part of the vignette is very simplified to focus on
+    the **spatialexplain** package capabilities.
 
-1.  The modeling part of the vignette is very simplified to focus on the
-    **spatialexplain** package capabilities.
-
-2.  The **DALEX** package allows explaining models created with
+[^2]: The **DALEX** package allows explaining models created with
     **keras**, **parsnip**, **caret**, **mlr**, **H2O**, **xgboost**,
     and many others. Moreover, its extension **DALEXtra** allows
     explaining models created with **xgboost**, **mlr**, **mlr3**,
     **tidymodels**, and even Python’s **scikit-learn** and **keras** and
     Java’s **h2o**.
 
-3.  Read the [“Biecek, P., & Burzykowski, T. (2021). Explanatory model
+[^3]: Read the [“Biecek, P., & Burzykowski, T. (2021). Explanatory model
     analysis: explore, explain, and examine predictive models. Chapman
     and Hall/CRC.](https://ema.drwhy.ai/) book for more details.
 
-4.  Importantly, we did not consider the quality of the models in this
+[^4]: Importantly, we did not consider the quality of the models in this
     vignette. In the real-world scenario, the model should be validated
     using cross-validation, and the quality of the model should be
     assessed using various metrics.

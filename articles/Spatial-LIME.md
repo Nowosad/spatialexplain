@@ -52,7 +52,7 @@ plot(regr_lime1)
 
 ![](Spatial-LIME_files/figure-html/unnamed-chunk-2-1.png)
 
-The second one is the `"iml"` method[¹](#fn1).
+The second one is the `"iml"` method[^1].
 
 ``` r
 regr_lime2 = map_lime(regr_exp, predictors, maxcell = 500, type = "iml")
@@ -62,13 +62,18 @@ plot(regr_lime2)
 
 ![](Spatial-LIME_files/figure-html/unnamed-chunk-3-1.png)
 
-The last one is the `"lime"` method; however, currently, it only works
-for explainers created with one of the supported models/modeling
-framework (e.g., **ranger** or **caret**).
+The `"lime"` method requires the **lime** package and at least two
+predictor layers. It fits a local regression surrogate to the numeric
+output selected by the DALEX explainer, such as a prediction or a class
+probability.
 
 ``` r
-regr_lime3 = map_lime(regr_exp, predictors, maxcell = 500, type = "lime")
+regr_lime3 = map_lime(regr_exp, predictors, maxcell = 25, type = "lime",
+                     n_permutations = 200)
+plot(regr_lime3)
 ```
+
+![](Spatial-LIME_files/figure-html/unnamed-chunk-4-1.png)
 
 These different implementations use other algorithms to extract the
 interpretable features, have other sampling methods, and other ways of
@@ -77,6 +82,4 @@ Interpretable Model-agnostic Explanations
 (LIME)”](https://ema.drwhy.ai/LIME.html) chapter from the [Explanatory
 Model Analysis](https://ema.drwhy.ai/) book.
 
-------------------------------------------------------------------------
-
-1.  It requires the **iml** package to be installed.
+[^1]: It requires the **iml** package to be installed.

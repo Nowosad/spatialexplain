@@ -33,11 +33,11 @@ regr_exp
 #> 2 1.211701 6.743273 75.00126 0.3990190 28.13341  10.70668
 ```
 
-The Oscillations method quantifies how sensitive the model response is
-for each predictor. For variables that strongly influence a model’s
-prediction, the outcomes will show large oscillations, and for variables
-with little or no influence, the oscillations will be small or
-non-existent.
+The Oscillations method measures how sensitive predictions are to each
+predictor. For each cell, it varies one predictor at a time and averages
+the absolute change from the original prediction. The result is a
+non-negative sensitivity score that depends on the values used to vary
+that predictor.
 
 Now, we can use the
 [`map_oscillations()`](../reference/map_oscillations.md) function to
@@ -72,8 +72,8 @@ panel(regr_psp_ose, col.main = "white")
 ![](Spatial-oscillations_files/figure-html/unnamed-chunk-2-2.png)
 
 In this case, both the `oscillations_uni` and `oscillations_emp` methods
-give similar results, suggesting the most importance of the `lst_night`
-variable, followed by `lst_day` and `dem`. At the same time, we may
+give similar results. Predictions are most sensitive to variation in
+`lst_night`, followed by `lst_day` and `dem`. At the same time, we may
 notice that some areas have higher sensitivity to the `lst_night`
 variable (e.g., northern Spain), while others have lower sensitivity
 (e.g., southern Spain).

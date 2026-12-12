@@ -1,10 +1,9 @@
 # Predict oscillations
 
-This function calculates the attributions of the model (Oscillations
-explanations) for each observation in the raster. Model predictions are
-decomposed into parts that are attributed for particular variables, and
-then the attributions are assigned to the corresponding cells in the
-raster. See the documentation of the
+This function maps how sensitive predictions are to each predictor. For
+each cell, it varies one predictor at a time and calculates the mean
+absolute change from the original prediction. The result depends on the
+values used to vary that predictor. See the documentation of the
 [`DALEX::predict_parts()`](https://modeloriented.github.io/DALEX/reference/predict_parts.html)
 function for more details.
 
@@ -25,30 +24,32 @@ map_oscillations(
 
 - explainer:
 
-  a model to be explained, preprocessed by the
-  [`DALEX::explain()`](https://modeloriented.github.io/DALEX/reference/explain.html)
-  function
+  a model prepared with
+  [`DALEX::explain()`](https://modeloriented.github.io/DALEX/reference/explain.html).
+  Its `predict_function` must return one numeric prediction per
+  observation. For classification, select the probability of the class
+  to explain.
 
 - raster_obs:
 
-  a SpatRaster object with the observations to be explained (predictors
-  used in the model)
+  a SpatRaster with one layer per predictor. Layer names must match the
+  predictor names in `explainer$data`. Layers can be in any order.
 
 - maxcell:
 
-  the maximum number of cells in the raster. If the number of cells in
-  the raster is greater than `maxcell`, the function will sample
-  `maxcell` cells from the raster. By default 1000
+  approximate target number of cells, by default 1000. If the input has
+  more than 110% of this target, a regular sample is placed on a coarser
+  grid with the same extent. Use `maxcell = Inf` to keep the input grid.
 
 - ...:
 
-  other parameters that will be passed to
-  [`iBreakDown::break_down()`](https://ModelOriented.github.io/iBreakDown/reference/break_down.html)
+  additional parameters passed to
+  [`DALEX::predict_parts()`](https://modeloriented.github.io/DALEX/reference/predict_parts.html)
 
 - N:
 
-  the maximum number of observations used for calculation of
-  attributions. By default 500
+  maximum number of background observations, by default 500. A single
+  sample is shared across cells. Use `NULL` to use all observations.
 
 - type:
 
@@ -57,8 +58,8 @@ map_oscillations(
 
 ## Value
 
-A SpatRaster object with the same dimensions as `raster_obs`. The number
-of layers in it is equal to the number of variables in the model.
+A SpatRaster on the grid determined by `maxcell`, with one layer per
+predictor.
 
 ## References
 
@@ -77,6 +78,6 @@ explore, explain, and examine predictive models. Chapman and Hall/CRC.
 library(terra)
 predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 data("regr_exp", package = "spatialexplain")
-regr_psp_bd = map_oscillations(regr_exp, predictors_agg, maxcell = 100)
+regr_psp_bd = map_oscillations(regr_exp, predictors_agg, maxcell = 50)
 plot(regr_psp_bd)
 ```

@@ -1,10 +1,10 @@
 # Predict break down
 
 This function calculates the attributions of the model (Break Down
-explanations) for each observation in the raster. Model predictions are
-decomposed into parts that are attributed for particular variables, and
-then the attributions are assigned to the corresponding cells in the
-raster. See the documentation of the
+explanations) for each observation in the raster. Break Down starts from
+the mean prediction over the reference data. Predictor contributions
+explain the difference between this baseline and the prediction for each
+cell. See the documentation of the
 [`DALEX::predict_parts()`](https://modeloriented.github.io/DALEX/reference/predict_parts.html)
 function for more details.
 
@@ -25,20 +25,22 @@ map_breakdown(
 
 - explainer:
 
-  a model to be explained, preprocessed by the
-  [`DALEX::explain()`](https://modeloriented.github.io/DALEX/reference/explain.html)
-  function
+  a model prepared with
+  [`DALEX::explain()`](https://modeloriented.github.io/DALEX/reference/explain.html).
+  Its `predict_function` must return one numeric prediction per
+  observation. For classification, select the probability of the class
+  to explain.
 
 - raster_obs:
 
-  a SpatRaster object with the observations to be explained (predictors
-  used in the model)
+  a SpatRaster with one layer per predictor. Layer names must match the
+  predictor names in `explainer$data`. Layers can be in any order.
 
 - maxcell:
 
-  the maximum number of cells in the raster. If the number of cells in
-  the raster is greater than `maxcell`, the function will sample
-  `maxcell` cells from the raster. By default 1000
+  approximate target number of cells, by default 1000. If the input has
+  more than 110% of this target, a regular sample is placed on a coarser
+  grid with the same extent. Use `maxcell = Inf` to keep the input grid.
 
 - ...:
 
@@ -47,19 +49,23 @@ map_breakdown(
 
 - N:
 
-  the maximum number of observations used for calculation of
-  attributions. By default NULL (use all)
+  maximum number of background observations. A single sample is shared
+  across cells. By default `NULL` uses all observations.
 
 - type:
 
   the type of variable attributions. Either `break_down` or
-  `break_down_interactions`
+  `break_down_interactions`. With one predictor, both use ordinary Break
+  Down.
 
 ## Value
 
-A SpatRaster object with the same dimensions as `raster_obs`. The number
-of layers in it is equal to the number of variables in the model plus
-one.
+A SpatRaster on the grid determined by `maxcell`. For `break_down` there
+is an intercept layer and one layer per predictor. For
+`break_down_interactions`, layers represent the intercept and terms
+selected in at least one cell. A term absent from a cell has value `NA`.
+With no complete cells, the result has all-`NA` intercept and predictor
+layers.
 
 ## References
 
@@ -76,9 +82,8 @@ explore, explain, and examine predictive models. Chapman and Hall/CRC.
 
 ``` r
 library(terra)
-#> terra 1.9.1
 predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 data("regr_exp", package = "spatialexplain")
-regr_psp_bd = map_breakdown(regr_exp, predictors_agg, maxcell = 100)
+regr_psp_bd = map_breakdown(regr_exp, predictors_agg, maxcell = 50)
 plot(regr_psp_bd)
 ```
