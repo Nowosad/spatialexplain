@@ -14,7 +14,9 @@ map_breakdown(
 )
 }
 \arguments{
-\item{explainer}{a model to be explained, preprocessed by the \code{\link[DALEX:explain]{DALEX::explain()}} function}
+\item{explainer}{a model prepared with \code{\link[DALEX:explain]{DALEX::explain()}}. Its
+\code{predict_function} must return one numeric prediction per observation.
+For classification, select the probability of the class to explain.}
 
 \item{raster_obs}{a SpatRaster object with the observations to be explained (predictors used in the model)}
 

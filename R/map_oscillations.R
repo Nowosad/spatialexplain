@@ -6,7 +6,6 @@
 #' values used to vary that predictor.
 #' See the documentation of the [`DALEX::predict_parts()`] function for more details.
 #'
-#' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @inheritParams map_breakdown
 #' @param ... additional parameters passed to [`DALEX::predict_parts()`]
@@ -36,6 +35,7 @@ map_oscillations = function(explainer, raster_obs, maxcell = 1000, ...,
   x_df = as.data.frame(raster_obs, na.rm = FALSE)
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
+    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
     explainer = sample_explainer_data(explainer, N)
   }
   result = x_df

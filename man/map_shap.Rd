@@ -7,7 +7,9 @@
 map_shap(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type = "shap")
 }
 \arguments{
-\item{explainer}{a model to be explained, preprocessed by the \code{\link[DALEX:explain]{DALEX::explain()}} function}
+\item{explainer}{a model prepared with \code{\link[DALEX:explain]{DALEX::explain()}}. Its
+\code{predict_function} must return one numeric prediction per observation.
+For classification, select the probability of the class to explain.}
 
 \item{raster_obs}{a SpatRaster object with the observations to be explained (predictors used in the model)}
 
@@ -15,7 +17,8 @@ map_shap(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type = "shap")
 If the input has more than 110\% of this target, a regular sample is placed
 on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the input grid.}
 
-\item{...}{other parameters that will be passed to \code{\link[iBreakDown:break_down]{iBreakDown::break_down()}}}
+\item{...}{additional parameters passed to \code{\link[DALEX:predict_parts]{DALEX::predict_parts()}}, such as
+\code{B}, the number of paths used to calculate SHAP values.}
 
 \item{N}{maximum number of background observations. A single sample is shared
 across cells. By default \code{NULL} uses all observations.}
@@ -23,7 +26,9 @@ across cells. By default \code{NULL} uses all observations.}
 \item{type}{the type of variable attributions. Only \code{"shap"} is implemented at the moment.}
 }
 \value{
-A SpatRaster on the grid determined by \code{maxcell}, with one layer per predictor.
+A SpatRaster on the grid determined by \code{maxcell}, with one layer per
+predictor. Each layer uses the backend's average over the SHAP paths.
+A missing path contribution makes the corresponding average \code{NA}.
 }
 \description{
 This function calculates the attributions of the model

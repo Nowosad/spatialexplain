@@ -7,7 +7,9 @@
 #' the prediction for each cell.
 #' See the documentation of the [`DALEX::predict_parts()`] function for more details.
 #'
-#' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
+#' @param explainer a model prepared with [`DALEX::explain()`]. Its
+#'   `predict_function` must return one numeric prediction per observation.
+#'   For classification, select the probability of the class to explain.
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @param maxcell approximate target number of cells, by default 1000.
 #'   If the input has more than 110% of this target, a regular sample is placed
@@ -47,6 +49,7 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
   }
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
+    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
     explainer = sample_explainer_data(explainer, N)
   }
   if (type %in% c("break_down")) {

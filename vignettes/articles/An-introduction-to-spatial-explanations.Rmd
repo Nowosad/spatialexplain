@@ -104,12 +104,15 @@ rpart_model_clas = rpart(temp ~ ., data = st_drop_geometry(temp_train))
 rpart_model_clas
 ```
 
-Next, we create an explainer object for the classification model -- the code is almost the same as for the regression model, except that we use the classification model here.
+Next, we use DALEX's `predict_function_target_column` argument to explain the predicted probability of the `hot` class from the `rpart` model.
 
 ```{r}
-clas_exp = explain(rpart_model_clas,
-                   data = st_drop_geometry(temp_train)[-1],
-                   y = temp_train$temp)
+clas_exp = explain(
+  rpart_model_clas,
+  data = st_drop_geometry(temp_train)[-1],
+  y = temp_train$temp == "hot",
+  predict_function_target_column = "hot"
+)
 ```
 
 Finally, we can calculate the attributions for the classification model using the `map_breakdown()` function.

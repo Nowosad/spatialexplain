@@ -6,13 +6,15 @@
 #' and then the attributions are assigned to the corresponding cells in the raster.
 #' See the documentation of the [`DALEX::predict_parts()`] function for more details.
 #'
-#' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @inheritParams map_breakdown
-#' @param ... other parameters that will be passed to [`iBreakDown::break_down()`]
+#' @param ... additional parameters passed to [`DALEX::predict_parts()`], such as
+#'   `B`, the number of paths used to calculate SHAP values.
 #' @param type the type of variable attributions. Only `"shap"` is implemented at the moment.
 #'
-#' @return A SpatRaster on the grid determined by `maxcell`, with one layer per predictor.
+#' @return A SpatRaster on the grid determined by `maxcell`, with one layer per
+#'   predictor. Each layer uses the backend's average over the SHAP paths.
+#'   A missing path contribution makes the corresponding average `NA`.
 #' @export
 #'
 #' @references Lundberg, S. (2017). A unified approach to interpreting model predictions. arXiv preprint arXiv:1705.07874.
@@ -33,6 +35,7 @@ map_shap = function(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type =
   x_df = as.data.frame(raster_obs, na.rm = FALSE)
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
+    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
     explainer = sample_explainer_data(explainer, N)
   }
   result = x_df
@@ -40,14 +43,11 @@ map_shap = function(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type =
   for (i in complete_rows) {
     pp = DALEX::predict_parts(explainer, new_observation = x_df[i, , drop = FALSE],
                               ..., N = NULL, type = type)
-    pp_mean_contribution = tapply(pp$contribution, pp$variable, mean, na.rm = TRUE)
-    pp_df = data.frame(contribution = pp_mean_contribution,
-                       variable_name = unique(pp$variable_name),
-                       label = unique(pp$label))
-    pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
-    pp_df$label = NULL
-    names(pp_df) = sub("^contribution\\.", "", names(pp_df))
-    result[i, ] = pp_df[, names(result)]
+    if (!is.null(pp$B)) {
+      # The backend marks the path averages with B = 0.
+      pp = pp[pp$B == 0L, ]
+    }
+    result[i, ] = pp[match(names(result), pp$variable_name), "contribution"]
   }
   r_result = terra::rast(raster_obs, nlyrs = ncol(result))
   terra::values(r_result) = result

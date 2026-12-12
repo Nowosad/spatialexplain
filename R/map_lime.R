@@ -2,7 +2,6 @@
 #'
 #' For each observation in the raster, the function returns an explanation of the model prediction using selected implementation of the LIME (Local Interpretable Model-agnostic Explanations) method.
 #'
-#' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @inheritParams map_breakdown
 #' @param ... additional parameters passed to the [`DALEXtra::predict_surrogate()`] function
@@ -39,34 +38,38 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
   } else {
     stop("type must be one of 'localModel', 'iml', or 'lime'.", call. = FALSE)
   }
-  result[] = NA
-  for (i in seq_len(nrow(x_df))){
-    if (stats::complete.cases(x_df[i, ])){
-      ps = DALEXtra::predict_surrogate(explainer, new_observation = x_df[i, , drop = FALSE],
-                                       ..., type = type)
-      if (type == "localModel"){
-        if (all(is.na(ps$estimated))) next
-        ps_df = data.frame(contribution = ps$estimated,
-                           variable_name = ps$original_variable,
-                           label = ps$model)
-        ps_df$variable_name[1:2] = c("model_mean", "intercept")
-      } else if (type == "iml"){
-        ps_df = data.frame(contribution = ps$results$effect,
-                           variable_name = ps$results$feature,
-                           label = "iml")
-      } else if (type == "lime"){
-        ps_df = data.frame(contribution = ps$feature_weight,
-                           variable_name = ps$feature,
-                           label = ps$model_type)
-      }
-      ps_df = stats::reshape(ps_df, idvar = "label", timevar = "variable_name", direction = "wide")
-      ps_df$label = NULL
-      names(ps_df) = sub("^contribution\\.", "", names(ps_df))
-      terms = intersect(names(result), names(ps_df))
-      result[i, terms] = ps_df[, terms]
-    } else {
-      result[i, ] = NA_real_
+  complete_rows = which(stats::complete.cases(x_df))
+  if (length(complete_rows) > 0L) {
+    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
+    if (type == "iml") {
+      # DALEXtra passes the model directly to iml. Predict through the explainer.
+      explainer$model = explainer
     }
+  }
+  result[] = NA
+  for (i in complete_rows) {
+    ps = DALEXtra::predict_surrogate(explainer, new_observation = x_df[i, , drop = FALSE],
+                                     ..., type = type)
+    if (type == "localModel"){
+      if (all(is.na(ps$estimated))) next
+      ps_df = data.frame(contribution = ps$estimated,
+                         variable_name = ps$original_variable,
+                         label = ps$model)
+      ps_df$variable_name[1:2] = c("model_mean", "intercept")
+    } else if (type == "iml"){
+      ps_df = data.frame(contribution = ps$results$effect,
+                         variable_name = ps$results$feature,
+                         label = "iml")
+    } else if (type == "lime"){
+      ps_df = data.frame(contribution = ps$feature_weight,
+                         variable_name = ps$feature,
+                         label = ps$model_type)
+    }
+    ps_df = stats::reshape(ps_df, idvar = "label", timevar = "variable_name", direction = "wide")
+    ps_df$label = NULL
+    names(ps_df) = sub("^contribution\\.", "", names(ps_df))
+    terms = intersect(names(result), names(ps_df))
+    result[i, terms] = ps_df[, terms]
   }
   r_result = terra::rast(raster_obs, nlyrs = ncol(result)) # should we remove empty layers?
   terra::values(r_result) = result
