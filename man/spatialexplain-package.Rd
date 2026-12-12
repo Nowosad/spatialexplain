@@ -6,7 +6,7 @@
 \alias{spatialexplain-package}
 \title{spatialexplain: Explore and Explain Spatial Machine Learning Models}
 \description{
-Provides model agnostic tools for exploring and explaining spatial machine learning models. It is based on the 'DALEX' package and uses the 'terra' package for spatial raster data handling.
+Provides model-agnostic tools for explaining spatial machine learning models. It combines 'DALEX' explainers and 'terra' rasters to map Break Down, SHAP, oscillations, and LIME results.
 }
 \seealso{
 Useful links:

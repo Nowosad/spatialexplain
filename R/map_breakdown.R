@@ -56,6 +56,11 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
     result = cbind(intercept = NA, x_df)
     result[] = NA
   } else if (type == "break_down_interactions"){
+    # iBreakDown's interaction method needs a vector of predictions.
+    predict_function = explainer$predict_function
+    explainer$predict_function = function(model, newdata) {
+      as.numeric(unlist(predict_function(model, newdata), use.names = FALSE))
+    }
     var_names = names(x_df)
     # Use raster layer order to name the same interaction consistently across cells.
     normalize_interaction = function(x, vars) {

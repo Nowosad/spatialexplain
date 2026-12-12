@@ -17,9 +17,11 @@ For classification, select the probability of the class to explain.}
 If the input has more than 110\% of this target, a regular sample is placed
 on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the input grid.}
 
-\item{...}{additional parameters passed to the \code{\link[DALEXtra:predict_surrogate]{DALEXtra::predict_surrogate()}} function}
+\item{...}{additional parameters passed to \code{\link[DALEXtra:predict_surrogate]{DALEXtra::predict_surrogate()}}
+or to \code{\link[lime:explain]{lime::explain()}} for \code{type = "lime"}}
 
-\item{type}{the type of the LIME method implementation. Possible values are: \code{"localModel"} (default), \code{"iml"}, and \code{"lime"}}
+\item{type}{the LIME implementation. Use \code{"localModel"} (default), \code{"iml"},
+or \code{"lime"}. The \code{"lime"} implementation requires at least two predictor layers.}
 }
 \value{
 A SpatRaster on the grid determined by \code{maxcell}. The layers depend on

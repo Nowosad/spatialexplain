@@ -51,11 +51,13 @@ regr_lime2 = map_lime(regr_exp, predictors, maxcell = 500, type = "iml")
 plot(regr_lime2)
 ```
 
-The last one is the `"lime"` method; however, currently, it only works for explainers created with one of the supported models/modeling framework (e.g., **ranger** or **caret**).
+The `"lime"` method requires the **lime** package and at least two predictor layers.
+ It fits a local regression surrogate to the numeric output selected by the DALEX explainer, such as a prediction or a class probability.
 
 ```{r}
-#| eval: false
-regr_lime3 = map_lime(regr_exp, predictors, maxcell = 500, type = "lime")
+regr_lime3 = map_lime(regr_exp, predictors, maxcell = 25, type = "lime",
+                     n_permutations = 200)
+plot(regr_lime3)
 ```
 
 These different implementations use other algorithms to extract the interpretable features, have other sampling methods, and other ways of weighting. 

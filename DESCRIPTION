@@ -7,9 +7,9 @@ Authors@R: c(
     email = "nowosad.jakub@gmail.com", 
     comment = c(ORCID = "0000-0002-1057-3721"))
     )
-Description: Provides model agnostic tools for exploring and explaining
-  spatial machine learning models. It is based on the 'DALEX' package and 
-  uses the 'terra' package for spatial raster data handling.
+Description: Provides model-agnostic tools for explaining spatial machine
+  learning models. It combines 'DALEX' explainers and 'terra' rasters to map
+  Break Down, SHAP, oscillations, and LIME results.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -21,6 +21,7 @@ Suggests:
   DALEXtra,
   rpart, 
   localModel,
+  lime,
   tinytest
 Config/Needs/website: rmarkdown
 Depends: 
