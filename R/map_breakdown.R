@@ -8,12 +8,19 @@
 #'
 #' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
-#' @param maxcell the maximum number of cells in the raster. If the number of cells in the raster is greater than `maxcell`, the function will sample `maxcell` cells from the raster. By default 1000
+#' @param maxcell approximate target number of cells, by default 1000.
+#'   If the input has more than 110% of this target, a regular sample is placed
+#'   on a coarser grid with the same extent. Use `maxcell = Inf` to keep the input grid.
 #' @param ... other parameters that will be passed to [`iBreakDown::break_down()`]
-#' @param N the maximum number of observations used for calculation of attributions. By default NULL (use all)
+#' @param N maximum number of background observations. A single sample is shared
+#'   across cells. By default `NULL` uses all observations.
 #' @param type the type of variable attributions. Either `break_down` or `break_down_interactions`
 #'
-#' @return A SpatRaster object with the same dimensions as `raster_obs`. The number of layers in it is equal to the number of variables in the model plus one.
+#' @return A SpatRaster on the grid determined by `maxcell`. For `break_down`
+#'   there is an intercept layer and one layer per predictor.
+#'   For `break_down_interactions`, layers represent the intercept and terms
+#'   selected in at least one cell. A term absent from a cell has value `NA`.
+#'   With no complete cells, the result has all-`NA` intercept and predictor layers.
 #' @export
 #'
 #' @references Lundberg, S. (2017). A unified approach to interpreting model predictions. arXiv preprint arXiv:1705.07874.
@@ -33,24 +40,16 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
                                    as.raster = TRUE, warn = FALSE)
   }
   x_df = as.data.frame(raster_obs, na.rm = FALSE)
+  complete_rows = which(stats::complete.cases(x_df))
+  if (length(complete_rows) > 0L) {
+    explainer = sample_explainer_data(explainer, N)
+  }
   if (type %in% c("break_down")) {
     result = cbind(intercept = NA, x_df)
     result[] = NA
   } else if (type == "break_down_interactions"){
     var_names = names(x_df)
-    interaction_names = if (length(var_names) >= 2) {
-      utils::combn(var_names, 2, FUN = function(v) paste(v, collapse = ":"), simplify = TRUE)
-    } else {
-      character(0)
-    }
-    result = as.data.frame(matrix(NA_real_, nrow = nrow(x_df),
-                                  ncol = 1 + length(var_names) + length(interaction_names)))
-    names(result) = c("intercept", var_names, interaction_names)
-
-    # Inputs: x = vector of variable_name strings, vars = predictor names.
-    # Role: canonicalize interaction names to a consistent order.
-    # Example: vars = c("x1","x2"), x = "x2:x1" -> "x1:x2".
-    # Output: same length vector with normalized names.
+    # Use raster layer order to name the same interaction consistently across cells.
     normalize_interaction = function(x, vars) {
       vapply(x, function(name) {
         if (!grepl(":", name, fixed = TRUE)) return(name)
@@ -60,48 +59,35 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
         paste(parts, collapse = ":")
       }, character(1))
     }
-    result = NULL
     result_list = vector("list", nrow(x_df))
-    complete_rows = rep_len(TRUE, nrow(x_df))
   }
-  for (i in seq_len(nrow(x_df))){
-    if (stats::complete.cases(x_df[i, ])){
-      pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = N, type = type)
-      pp_df = data.frame(contribution = pp$contribution,
-                         variable_name = pp$variable_name,
-                         label = pp$label)
-      if (type == "break_down_interactions") {
-        pp_df = pp_df[pp_df$variable_name != "" & !is.na(pp_df$variable_name), ]
-        pp_df$variable_name = normalize_interaction(pp_df$variable_name, var_names)
-      }
-      pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
-      names(pp_df) = gsub("contribution.", "", names(pp_df))
-      if (type == "break_down_interactions") {
-        if (ncol(pp_df) > 0) {
-          result_list[[i]] = as.numeric(pp_df[1, ])
-          names(result_list[[i]]) = names(pp_df)
-        }
-      } else {
-        result[i, ] = pp_df[, names(result)]
-      }
+  for (i in complete_rows) {
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = NULL, type = type)
+    pp_df = data.frame(contribution = pp$contribution,
+                       variable_name = pp$variable_name,
+                       label = pp$label)
+    if (type == "break_down_interactions") {
+      pp_df = pp_df[!is.na(pp_df$variable_name) & nzchar(pp_df$variable_name), ]
+      pp_df$variable_name = normalize_interaction(pp_df$variable_name, var_names)
+    }
+    pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
+    pp_df$label = NULL
+    names(pp_df) = sub("^contribution\\.", "", names(pp_df))
+    if (type == "break_down_interactions") {
+      result_list[[i]] = unlist(pp_df[1, , drop = FALSE])
     } else {
-      if (type == "break_down_interactions") {
-        complete_rows[i] = FALSE
-      } else {
-        result[i, ] = NA_real_
-      }
+      result[i, ] = pp_df[, names(result)]
     }
   }
   if (type == "break_down_interactions") {
     result_names = sort(unique(unlist(lapply(result_list, names))))
+    if (length(result_names) == 0L) {
+      result_names = c("intercept", var_names)
+    }
     result = as.data.frame(matrix(NA_real_, nrow = nrow(x_df),
                                   ncol = length(result_names)))
     names(result) = result_names
-    for (i in seq_len(nrow(x_df))) {
-      if (!complete_rows[i]) {
-        result[i, ] = NA_real_
-        next
-      }
+    for (i in complete_rows) {
       if (length(result_list[[i]]) == 0) next
       result[i, names(result_list[[i]])] = result_list[[i]]
     }

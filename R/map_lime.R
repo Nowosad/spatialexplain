@@ -4,11 +4,12 @@
 #'
 #' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
-#' @param maxcell the maximum number of cells in the raster. If the number of cells in the raster is greater than `maxcell`, the function will sample `maxcell` cells from the raster. By default 1000
+#' @inheritParams map_breakdown
 #' @param ... additional parameters passed to the [`DALEXtra::predict_surrogate()`] function
 #' @param type the type of the LIME method implementation. Possible values are: `"localModel"` (default), `"iml"`, and `"lime"`
 #'
-#' @return A SpatRaster object with the same dimensions as `raster_obs`. The number of layers it has may vary depending on the type of the LIME method implementation
+#' @return A SpatRaster on the grid determined by `maxcell`. The layers depend on
+#'   the LIME implementation.
 #' @export
 #'
 #' @examples
@@ -34,6 +35,8 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
     result = x_df
     model_type.dalex_explainer = DALEXtra::model_type.dalex_explainer
     predict_model.dalex_explainer = DALEXtra::predict_model.dalex_explainer
+  } else {
+    stop("type must be one of 'localModel', 'iml', or 'lime'.", call. = FALSE)
   }
   result[] = NA
   for (i in seq_len(nrow(x_df))){
@@ -54,7 +57,8 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
                            label = ps$model_type)
       }
       ps_df = stats::reshape(ps_df, idvar = "label", timevar = "variable_name", direction = "wide")
-      names(ps_df) = gsub("contribution.", "", names(ps_df))
+      ps_df$label = NULL
+      names(ps_df) = sub("^contribution\\.", "", names(ps_df))
       result[i, which(names(result) %in% colnames(ps_df))] = ps_df[, stats::na.omit(match(names(result), colnames(ps_df)))]
     } else {
       result[i, ] = NA_real_

@@ -8,12 +8,13 @@
 #'
 #' @param explainer a model to be explained, preprocessed by the [`DALEX::explain()`] function
 #' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
-#' @param maxcell the maximum number of cells in the raster. If the number of cells in the raster is greater than `maxcell`, the function will sample `maxcell` cells from the raster. By default 1000
+#' @inheritParams map_breakdown
 #' @param ... other parameters that will be passed to [`iBreakDown::break_down()`]
-#' @param N the maximum number of observations used for calculation of attributions. By default 500
+#' @param N maximum number of background observations, by default 500.
+#'   A single sample is shared across cells. Use `NULL` to use all observations.
 #' @param type the type of variable attributions. Either `oscillations_uni` (default), `oscillations_emp`, `oscillations`
 #'
-#' @return A SpatRaster object with the same dimensions as `raster_obs`. The number of layers in it is equal to the number of variables in the model.
+#' @return A SpatRaster on the grid determined by `maxcell`, with one layer per predictor.
 #' @export
 #'
 #' @references Lundberg, S. (2017). A unified approach to interpreting model predictions. arXiv preprint arXiv:1705.07874.
@@ -33,20 +34,21 @@ map_oscillations = function(explainer, raster_obs, maxcell = 1000, ...,
                                    as.raster = TRUE, warn = FALSE)
   }
   x_df = as.data.frame(raster_obs, na.rm = FALSE)
+  complete_rows = which(stats::complete.cases(x_df))
+  if (length(complete_rows) > 0L) {
+    explainer = sample_explainer_data(explainer, N)
+  }
   result = x_df
   result[] = NA
-  for (i in seq_len(nrow(x_df))){
-    if (stats::complete.cases(x_df[i, ])){
-      pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = N, type = type)
-      pp_df = data.frame(contribution = pp$oscillations,
-                         variable_name = pp$`_vname_`,
-                         label = NA)
-      pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
-      names(pp_df) = gsub("contribution.", "", names(pp_df))
-      result[i, ] = pp_df[, names(result)]
-    } else {
-      result[i, ] = NA_real_
-    }
+  for (i in complete_rows) {
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, ], ..., N = NULL, type = type)
+    pp_df = data.frame(contribution = pp$oscillations,
+                       variable_name = pp$`_vname_`,
+                       label = NA)
+    pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
+    pp_df$label = NULL
+    names(pp_df) = sub("^contribution\\.", "", names(pp_df))
+    result[i, ] = pp_df[, names(result)]
   }
   r_result = terra::rast(raster_obs, nlyrs = ncol(result))
   terra::values(r_result) = result

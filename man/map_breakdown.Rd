@@ -18,16 +18,23 @@ map_breakdown(
 
 \item{raster_obs}{a SpatRaster object with the observations to be explained (predictors used in the model)}
 
-\item{maxcell}{the maximum number of cells in the raster. If the number of cells in the raster is greater than \code{maxcell}, the function will sample \code{maxcell} cells from the raster. By default 1000}
+\item{maxcell}{approximate target number of cells, by default 1000.
+If the input has more than 110\% of this target, a regular sample is placed
+on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the input grid.}
 
 \item{...}{other parameters that will be passed to \code{\link[iBreakDown:break_down]{iBreakDown::break_down()}}}
 
-\item{N}{the maximum number of observations used for calculation of attributions. By default NULL (use all)}
+\item{N}{maximum number of background observations. A single sample is shared
+across cells. By default \code{NULL} uses all observations.}
 
 \item{type}{the type of variable attributions. Either \code{break_down} or \code{break_down_interactions}}
 }
 \value{
-A SpatRaster object with the same dimensions as \code{raster_obs}. The number of layers in it is equal to the number of variables in the model plus one.
+A SpatRaster on the grid determined by \code{maxcell}. For \code{break_down}
+there is an intercept layer and one layer per predictor.
+For \code{break_down_interactions}, layers represent the intercept and terms
+selected in at least one cell. A term absent from a cell has value \code{NA}.
+With no complete cells, the result has all-\code{NA} intercept and predictor layers.
 }
 \description{
 This function calculates the attributions of the model

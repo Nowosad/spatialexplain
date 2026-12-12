@@ -20,8 +20,9 @@ expect_equivalent(terra::global(regr_pss_lime1, "mean", na.rm = TRUE)[[1]][[8]],
 # expect_equivalent(terra::global(regr_pss_lime2, "mean", na.rm = TRUE)[[1]][[6]],
 #                   4.259218, tolerance = 0.0001)
 
-# check missing features
-expect_error(map_breakdown(regr_exp, predictors_agg, maxcell = my_maxcell, type = "lime"))
+# check invalid backend
+expect_error(map_lime(regr_exp, predictors_agg, maxcell = my_maxcell, type = "unsupported"),
+             "type must be one of")
 
 # check classification model
 # data("clas_exp", package = "spatialexplain")

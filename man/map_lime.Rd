@@ -11,14 +11,17 @@ map_lime(explainer, raster_obs, maxcell = 1000, ..., type = "localModel")
 
 \item{raster_obs}{a SpatRaster object with the observations to be explained (predictors used in the model)}
 
-\item{maxcell}{the maximum number of cells in the raster. If the number of cells in the raster is greater than \code{maxcell}, the function will sample \code{maxcell} cells from the raster. By default 1000}
+\item{maxcell}{approximate target number of cells, by default 1000.
+If the input has more than 110\% of this target, a regular sample is placed
+on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the input grid.}
 
 \item{...}{additional parameters passed to the \code{\link[DALEXtra:predict_surrogate]{DALEXtra::predict_surrogate()}} function}
 
 \item{type}{the type of the LIME method implementation. Possible values are: \code{"localModel"} (default), \code{"iml"}, and \code{"lime"}}
 }
 \value{
-A SpatRaster object with the same dimensions as \code{raster_obs}. The number of layers it has may vary depending on the type of the LIME method implementation
+A SpatRaster on the grid determined by \code{maxcell}. The layers depend on
+the LIME implementation.
 }
 \description{
 For each observation in the raster, the function returns an explanation of the model prediction using selected implementation of the LIME (Local Interpretable Model-agnostic Explanations) method.

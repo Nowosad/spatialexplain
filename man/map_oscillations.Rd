@@ -18,16 +18,19 @@ map_oscillations(
 
 \item{raster_obs}{a SpatRaster object with the observations to be explained (predictors used in the model)}
 
-\item{maxcell}{the maximum number of cells in the raster. If the number of cells in the raster is greater than \code{maxcell}, the function will sample \code{maxcell} cells from the raster. By default 1000}
+\item{maxcell}{approximate target number of cells, by default 1000.
+If the input has more than 110\% of this target, a regular sample is placed
+on a coarser grid with the same extent. Use \code{maxcell = Inf} to keep the input grid.}
 
 \item{...}{other parameters that will be passed to \code{\link[iBreakDown:break_down]{iBreakDown::break_down()}}}
 
-\item{N}{the maximum number of observations used for calculation of attributions. By default 500}
+\item{N}{maximum number of background observations, by default 500.
+A single sample is shared across cells. Use \code{NULL} to use all observations.}
 
 \item{type}{the type of variable attributions. Either \code{oscillations_uni} (default), \code{oscillations_emp}, \code{oscillations}}
 }
 \value{
-A SpatRaster object with the same dimensions as \code{raster_obs}. The number of layers in it is equal to the number of variables in the model.
+A SpatRaster on the grid determined by \code{maxcell}, with one layer per predictor.
 }
 \description{
 This function calculates the attributions of the model

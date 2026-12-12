@@ -27,6 +27,34 @@ You can install the development version of **spatialexplain** from
 pak::pak("Nowosad/spatialexplain")
 ```
 
+## Quick start
+
+The package includes a temperature model and its predictor rasters for
+Spain. Break Down contributions sum with the model baseline to give the
+prediction at each cell. The second panel shows where daytime land
+surface temperature (LST) raises (red) or lowers (blue) the prediction
+relative to that baseline.
+
+``` r
+library(spatialexplain)
+library(terra)
+
+predictors = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
+data("regr_exp", package = "spatialexplain")
+
+parts = map_breakdown(regr_exp, predictors, maxcell = 1000)
+prediction = sum(parts)
+daytime_lst = parts[["lst_day"]]
+limit = max(abs(minmax(daytime_lst)))
+
+par(mfrow = c(1, 2))
+plot(prediction, main = "Predicted air temperature (°C)", axes = FALSE, type = "continuous")
+plot(daytime_lst, main = "Daytime LST contribution (°C)", axes = FALSE,
+     type = "continuous", range = c(-limit, limit), col = hcl.colors(101, "Blue-Red 3"))
+```
+
+<img src="man/figures/README-example-1.png" alt="Maps of Spain showing predicted air temperature and signed contributions from daytime land surface temperature." width="100%" />
+
 ## Documentation
 
 A set of vignettes that show how to use the package to explain spatial
