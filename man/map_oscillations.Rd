@@ -18,7 +18,8 @@ map_oscillations(
 \code{predict_function} must return one numeric prediction per observation.
 For classification, select the probability of the class to explain.}
 
-\item{raster_obs}{a SpatRaster object with the observations to be explained (predictors used in the model)}
+\item{raster_obs}{a SpatRaster with one layer per predictor. Layer names must
+match the predictor names in \code{explainer$data}. Layers can be in any order.}
 
 \item{maxcell}{approximate target number of cells, by default 1000.
 If the input has more than 110\% of this target, a regular sample is placed
@@ -45,7 +46,7 @@ See the documentation of the \code{\link[DALEX:predict_parts]{DALEX::predict_par
 library(terra)
 predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 data("regr_exp", package = "spatialexplain")
-regr_psp_bd = map_oscillations(regr_exp, predictors_agg, maxcell = 100)
+regr_psp_bd = map_oscillations(regr_exp, predictors_agg, maxcell = 50)
 plot(regr_psp_bd)
 }
 \references{

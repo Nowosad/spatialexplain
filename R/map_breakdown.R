@@ -10,7 +10,8 @@
 #' @param explainer a model prepared with [`DALEX::explain()`]. Its
 #'   `predict_function` must return one numeric prediction per observation.
 #'   For classification, select the probability of the class to explain.
-#' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
+#' @param raster_obs a SpatRaster with one layer per predictor. Layer names must
+#'   match the predictor names in `explainer$data`. Layers can be in any order.
 #' @param maxcell approximate target number of cells, by default 1000.
 #'   If the input has more than 110% of this target, a regular sample is placed
 #'   on a coarser grid with the same extent. Use `maxcell = Inf` to keep the input grid.
@@ -35,10 +36,11 @@
 #' library(terra)
 #' predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 #' data("regr_exp", package = "spatialexplain")
-#' regr_psp_bd = map_breakdown(regr_exp, predictors_agg, maxcell = 100)
+#' regr_psp_bd = map_breakdown(regr_exp, predictors_agg, maxcell = 50)
 #' plot(regr_psp_bd)
 map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
                                  N = NULL, type = "break_down"){
+  predictors = raster_predictor_names(explainer, raster_obs)
   if (terra::ncell(raster_obs) > 1.1 * maxcell) {
     raster_obs = terra::spatSample(raster_obs, maxcell, method = "regular",
                                    as.raster = TRUE, warn = FALSE)
@@ -49,7 +51,7 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
   }
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
-    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
+    check_prediction_target(explainer, x_df[complete_rows[1L], predictors, drop = FALSE])
     explainer = sample_explainer_data(explainer, N)
   }
   if (type %in% c("break_down")) {
@@ -57,12 +59,9 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
     result[] = NA
   } else if (type == "break_down_interactions"){
     # iBreakDown's interaction method needs a vector of predictions.
-    predict_function = explainer$predict_function
-    explainer$predict_function = function(model, newdata) {
-      as.numeric(unlist(predict_function(model, newdata), use.names = FALSE))
-    }
+    explainer = with_vector_predictions(explainer)
     var_names = names(x_df)
-    # Use raster layer order to name the same interaction consistently across cells.
+    # Use the explainer's predictor order to name interaction layers.
     normalize_interaction = function(x, vars) {
       vapply(x, function(name) {
         parts = strsplit(name, ":", fixed = TRUE)[[1]]
@@ -74,14 +73,14 @@ map_breakdown = function(explainer, raster_obs, maxcell = 1000, ...,
     result_list = vector("list", nrow(x_df))
   }
   for (i in complete_rows) {
-    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, , drop = FALSE],
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, predictors, drop = FALSE],
                               ..., N = NULL, type = type)
     pp_df = data.frame(contribution = pp$contribution,
                        variable_name = pp$variable_name,
                        label = pp$label)
     if (type == "break_down_interactions") {
       pp_df = pp_df[!is.na(pp_df$variable_name) & nzchar(pp_df$variable_name), ]
-      pp_df$variable_name = normalize_interaction(pp_df$variable_name, var_names)
+      pp_df$variable_name = normalize_interaction(pp_df$variable_name, predictors)
     }
     pp_df = stats::reshape(pp_df, idvar = "label", timevar = "variable_name", direction = "wide")
     pp_df$label = NULL

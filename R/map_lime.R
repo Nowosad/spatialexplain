@@ -2,7 +2,6 @@
 #'
 #' For each observation in the raster, the function returns an explanation of the model prediction using selected implementation of the LIME (Local Interpretable Model-agnostic Explanations) method.
 #'
-#' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @inheritParams map_breakdown
 #' @param ... additional parameters passed to [`DALEXtra::predict_surrogate()`]
 #'   or to [`lime::explain()`] for `type = "lime"`
@@ -18,13 +17,14 @@
 #' library(terra)
 #' predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 #' data("regr_exp", package = "spatialexplain")
-#' regr_pss_lm = map_lime(regr_exp, predictors_agg, maxcell = 20)
+#' regr_pss_lm = map_lime(regr_exp, predictors_agg, maxcell = 50, size = 200)
 #' plot(regr_pss_lm)
 map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localModel"){
   backend = if (type == "lime") "lime" else "DALEXtra"
   if (!requireNamespace(backend, quietly = TRUE)) {
     stop("Install the '", backend, "' package to use type = '", type, "'.", call. = FALSE)
   }
+  predictors = raster_predictor_names(explainer, raster_obs)
   if (terra::ncell(raster_obs) > 1.1 * maxcell) {
     raster_obs = terra::spatSample(raster_obs, maxcell, method = "regular",
                                    as.raster = TRUE, warn = FALSE)
@@ -39,20 +39,22 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
   }
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
-    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
-    if (type == "iml") {
+    check_prediction_target(explainer, x_df[complete_rows[1L], predictors, drop = FALSE])
+    if (type == "localModel") {
+      explainer = with_vector_predictions(explainer)
+    } else if (type == "iml") {
       # DALEXtra passes the model directly to iml. Predict through the explainer.
       explainer$model = explainer
     } else if (type == "lime") {
       if (ncol(x_df) < 2L) {
         stop("type = 'lime' requires at least two predictor layers.", call. = FALSE)
       }
-      lime_explainer = make_lime_explainer(explainer, names(x_df))
+      lime_explainer = make_lime_explainer(explainer, predictors)
     }
   }
   result[] = NA
   for (i in complete_rows) {
-    observation = x_df[i, , drop = FALSE]
+    observation = x_df[i, predictors, drop = FALSE]
     if (type == "lime") {
       ps = explain_lime_cell(lime_explainer, observation, ...)
       result[i, ps$feature] = ps$feature_weight
@@ -85,12 +87,8 @@ map_lime = function(explainer, raster_obs, maxcell = 1000, ..., type = "localMod
 
 make_lime_explainer = function(explainer, predictors) {
   # Fit the surrogate to the scalar output selected in DALEX.
-  model = lime::as_regressor(explainer)
+  model = lime::as_regressor(with_vector_predictions(explainer))
   class(model) = c(class(model), "explainer")
-  predict_function = explainer$predict_function
-  model$predict_function = function(model, newdata, ...) {
-    as.numeric(unlist(predict_function(model, newdata), use.names = FALSE))
-  }
   lime::lime(as.data.frame(explainer$data[, predictors, drop = FALSE]), model)
 }
 

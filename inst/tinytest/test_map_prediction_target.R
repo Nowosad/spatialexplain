@@ -22,3 +22,28 @@ target = DALEX::explain(model, data = background, y = datasets::iris$Species == 
 breakdown = terra::values(map_breakdown(target, raster))
 expect_true(all(is.na(breakdown[1, ])))
 expect_equal(sum(breakdown[2, ]), unname(predict_versicolor(model, observation)))
+
+background = expand.grid(x = 0:20, z = 0:20)
+predict_linear = function(model, newdata) with(newdata, 2 * x + 7 * z)
+explainer = DALEX::explain(predict_linear, data = background,
+                           y = predict_linear(NULL, background),
+                           predict_function = predict_linear, verbose = FALSE)
+cell = terra::rast(nrows = 1, ncols = 1, nlyrs = 2,
+                   names = names(background), vals = matrix(c(12, 13), nrow = 1))
+
+oscillations = terra::values(map_oscillations(explainer, cell, type = "oscillations_emp"))
+surrogate = terra::values(map_lime(explainer, cell, size = 200))
+expect_true(all(is.finite(oscillations)))
+expect_true(all(is.finite(surrogate)))
+
+column_predictions = list(
+  function(model, newdata) cbind(value = predict_linear(model, newdata)),
+  function(model, newdata) matrix(predict_linear(model, newdata), ncol = 1),
+  function(model, newdata) data.frame(value = predict_linear(model, newdata))
+)
+for (predict_column in column_predictions) {
+  explainer$predict_function = predict_column
+  expect_equal(terra::values(map_oscillations(explainer, cell, type = "oscillations_emp")),
+                oscillations)
+  expect_equal(terra::values(map_lime(explainer, cell, size = 200)), surrogate)
+}

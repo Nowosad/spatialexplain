@@ -11,7 +11,7 @@ Provides model-agnostic tools for explaining spatial machine learning models. It
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://jakubnowosad.com/spatialexplain}
+  \item \url{https://jakubnowosad.com/spatialexplain/}
   \item Report bugs at \url{https://github.com/Nowosad/spatialexplain/issues}
 }
 

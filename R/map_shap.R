@@ -6,7 +6,6 @@
 #' and then the attributions are assigned to the corresponding cells in the raster.
 #' See the documentation of the [`DALEX::predict_parts()`] function for more details.
 #'
-#' @param raster_obs a SpatRaster object with the observations to be explained (predictors used in the model)
 #' @inheritParams map_breakdown
 #' @param ... additional parameters passed to [`DALEX::predict_parts()`], such as
 #'   `B`, the number of paths used to calculate SHAP values.
@@ -25,9 +24,10 @@
 #' library(terra)
 #' predictors_agg = rast(system.file("raster/predictors_agg.tif", package = "spatialexplain"))
 #' data("regr_exp", package = "spatialexplain")
-#' regr_psp_bd = map_shap(regr_exp, predictors_agg, maxcell = 100)
+#' regr_psp_bd = map_shap(regr_exp, predictors_agg, maxcell = 50, B = 5)
 #' plot(regr_psp_bd)
 map_shap = function(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type = "shap"){
+  predictors = raster_predictor_names(explainer, raster_obs)
   if (terra::ncell(raster_obs) > 1.1 * maxcell) {
     raster_obs = terra::spatSample(raster_obs, maxcell, method = "regular",
                                    as.raster = TRUE, warn = FALSE)
@@ -35,13 +35,13 @@ map_shap = function(explainer, raster_obs, maxcell = 1000, ..., N = NULL, type =
   x_df = as.data.frame(raster_obs, na.rm = FALSE)
   complete_rows = which(stats::complete.cases(x_df))
   if (length(complete_rows) > 0L) {
-    check_prediction_target(explainer, x_df[complete_rows[1L], , drop = FALSE])
+    check_prediction_target(explainer, x_df[complete_rows[1L], predictors, drop = FALSE])
     explainer = sample_explainer_data(explainer, N)
   }
   result = x_df
   result[] = NA
   for (i in complete_rows) {
-    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, , drop = FALSE],
+    pp = DALEX::predict_parts(explainer, new_observation = x_df[i, predictors, drop = FALSE],
                               ..., N = NULL, type = type)
     if (!is.null(pp$B)) {
       # The backend marks the path averages with B = 0.
