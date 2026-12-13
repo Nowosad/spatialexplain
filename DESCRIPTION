@@ -15,10 +15,10 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports: 
   terra,
-  DALEX
+  DALEX,
+  rpart
 Suggests: 
   DALEXtra,
-  rpart, 
   localModel,
   lime,
   tinytest
