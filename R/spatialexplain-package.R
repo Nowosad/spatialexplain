@@ -1,4 +1,5 @@
 #' @keywords internal
+#' @importFrom rpart rpart
 "_PACKAGE"
 
 ## usethis namespace: start
